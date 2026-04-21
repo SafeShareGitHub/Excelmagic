@@ -4,31 +4,14 @@ import 'package:excel/excel.dart' as excel_pkg;
 import 'dart:typed_data';
 import 'dart:async';
 import 'dart:html' as html;
+import 'excel_doc_state.dart';
+import 'traceability_view.dart';
 
 void main() => runApp(const MaterialApp(
       home: ExcelViewer(),
       debugShowCheckedModeBanner: false,
     ));
 
-/// Holds the entire Excel document and its state
-class ExcelDocState {
-  String fileName = "No File";
-  Map<String, List<List<dynamic>>> sheets = {}; // SheetName -> Rows
-  String? activeSheetName;
-  Set<int> errorRows = {};
-  bool showOnlyErrors = false;
-  
-  // Cell being edited: [row, col]
-  List<int>? editingCell; 
-
-  void clear() {
-    fileName = "No File";
-    sheets = {};
-    activeSheetName = null;
-    errorRows = {};
-    editingCell = null;
-  }
-}
 
 class ExcelViewer extends StatefulWidget {
   const ExcelViewer({super.key});
@@ -113,25 +96,42 @@ class _ExcelViewerState extends State<ExcelViewer> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        title: const Text('High-Performance Excel Validator'),
-        backgroundColor: const Color(0xFF1B2631),
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: Stack(
-        children: [
-          Row(
-            children: [
-              Expanded(child: _buildDocColumn(_leftDoc)),
-              const VerticalDivider(width: 1, color: Colors.grey),
-              Expanded(child: _buildDocColumn(_rightDoc)),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        appBar: AppBar(
+          title: const Text('High-Performance Excel Validator'),
+          backgroundColor: const Color(0xFF1B2631),
+          foregroundColor: Colors.white,
+          elevation: 0,
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Compare'),
+              Tab(text: 'Traceability'),
             ],
+            indicatorColor: Colors.lightBlueAccent,
+            labelColor: Colors.white,
+            unselectedLabelColor: Colors.white54,
           ),
-          if (_isLoading) _buildLoadingOverlay(),
-        ],
+        ),
+        body: TabBarView(
+          children: [
+            Stack(
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: _buildDocColumn(_leftDoc)),
+                    const VerticalDivider(width: 1, color: Colors.grey),
+                    Expanded(child: _buildDocColumn(_rightDoc)),
+                  ],
+                ),
+                if (_isLoading) _buildLoadingOverlay(),
+              ],
+            ),
+            TraceabilityView(leftDoc: _leftDoc, rightDoc: _rightDoc),
+          ],
+        ),
       ),
     );
   }
